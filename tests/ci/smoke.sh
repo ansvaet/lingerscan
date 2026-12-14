@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# End-to-end check: run the victim, scan it with the real CLI, check counts.
+# Usage: tests/ci/smoke.sh <build-dir>
+set -euo pipefail
+
+build=${1:?usage: smoke.sh <build-dir>}
+lingerscan="$build/lingerscan"
+victim="$build/tests/victim"
+marker='Tr4ce-Me-7391-Qx9vZk2Wp'   # random chars: must not occur in paths or env
+
+work=$(mktemp -d)
+victim_pid=
+cleanup() {
+    exec 3>&- 2>/dev/null || true
+    [[ -n $victim_pid ]] && kill "$victim_pid" 2>/dev/null || true
+    rm -rf "$work"
+}
+trap cleanup EXIT
+
+mkfifo "$work/in"
+"$victim" < "$work/in" > "$work/out" &
+victim_pid=$!
+exec 3> "$work/in"
+
+send() { printf '%s\n' "$1" >&3; sleep 0.5; }
+
+expect() {  # expect <description> <pattern> <scan args...>
+    local what=$1 pattern=$2; shift 2
+    local out
+    out=$("$lingerscan" scan "$victim_pid" --needle "$marker" "$@")
+    echo "--- $what"
+    echo "$out"
+    if ! grep -q -- "$pattern" <<<"$out"; then
+        echo "FAIL: $what: expected '$pattern'" >&2
+        exit 1
+    fi
+}
+
+send "$marker"
+grep -q "victim pid $victim_pid" "$work/out" || { echo "FAIL: victim did not start" >&2; cat "$work/out"; exit 1; }
+
+expect "after input" "3 complete copies, 0 fragments" --partial 6
+"$lingerscan" scan "$victim_pid" --needle "$marker" --json "$work/scan.json" > /dev/null
+grep -q '"complete": 3' "$work/scan.json" || { echo "FAIL: JSON summary" >&2; cat "$work/scan.json"; exit 1; }
+
+send clear
+expect "after clear, full matches only" "0 complete copies, 0 fragments"
+expect "after clear, --partial 6" "0 complete copies, [1-9][0-9]* fragments" --partial 6
+
+send quit
+wait "$victim_pid" || true
+victim_pid=
+echo "smoke test passed"

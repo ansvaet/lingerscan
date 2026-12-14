@@ -7,9 +7,12 @@ compile_commands.json
 .idea/
 .vscode/
 
-# Memory dumps and images may contain secrets — never commit them
+# Memory dumps and images may contain secrets — never commit them.
+# Only dump files: a bare "core" pattern would also hide src/core/.
 *.core
-core
-core.*
+core.[0-9]*
+vgcore.*
+/core
+/build*/core
 *.bin
 *.img
