@@ -1,0 +1,23 @@
+FetchContent_Declare(Catch2
+    URL https://github.com/catchorg/Catch2/archive/refs/tags/v3.7.1.tar.gz
+    DOWNLOAD_EXTRACT_TIMESTAMP ON)
+FetchContent_MakeAvailable(Catch2)
+list(APPEND CMAKE_MODULE_PATH ${catch2_SOURCE_DIR}/extras)
+include(Catch)
+
+add_executable(unit_tests
+    unit/test_mask.cpp
+    unit/test_maps.cpp
+    unit/test_needle.cpp
+    unit/test_scanner.cpp
+    unit/test_process_source.cpp
+)
+target_link_libraries(unit_tests PRIVATE lingerscan_core Catch2::Catch2WithMain)
+target_compile_definitions(unit_tests PRIVATE TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/unit/data")
+catch_discover_tests(unit_tests)
+
+# Victim programs: deliberately leave secrets in memory for the scanner.
+add_executable(victim targets/victim.cpp)
+# Warnings only, no sanitizers: keep the victim's memory layout predictable
+# (no ASan shadow/redzones/quarantine even in Debug).
+target_link_libraries(victim PRIVATE lingerscan_warnings)
