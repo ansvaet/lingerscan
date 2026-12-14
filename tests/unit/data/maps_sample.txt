@@ -1,0 +1,16 @@
+55d1c3a00000-55d1c3a02000 r--p 00000000 fd:01 1048601                    /usr/bin/victim
+55d1c3a02000-55d1c3a03000 r-xp 00002000 fd:01 1048601                    /usr/bin/victim
+55d1c3a04000-55d1c3a05000 rw-p 00004000 fd:01 1048601                    /usr/bin/victim
+55d1c3a40000-55d1c3b61000 rw-p 00000000 00:00 0                          [heap]
+7f2b4c000000-7f2b4c021000 rw-p 00000000 00:00 0 
+7f2b4d000000-7f2b4d001000 rw-s 00000000 00:01 4242                       /secretmem (deleted)
+7f2b4d100000-7f2b4d101000 rw-s 00000000 00:01 4243                       /memfd:my buffer (deleted)
+7f2b4d200000-7f2b4d300000 rw-s 00000000 00:05 1234                       /dev/dri/renderD128
+7f2b4d400000-7f2b4d500000 rw-s 00000000 00:01 77                         /dev/zero (deleted)
+7f2b4e000000-7f2b4e004000 rw-p 001fa000 fd:01 2097153                    /usr/lib64/libc.so.6
+7f2b4f000000-7f2b4f001000 rw-p 00000000 00:00 0                          [anon:glibc: malloc arena]
+7ffc32a55000-7ffc32a76000 rw-p 00000000 00:00 0                          [stack]
+7ffc32bd2000-7ffc32bd6000 r--p 00000000 00:00 0                          [vvar]
+7ffc32bd6000-7ffc32bd8000 r-xp 00000000 00:00 0                          [vdso]
+ffffffffff600000-ffffffffff601000 --xp 00000000 00:00 0                  [vsyscall]
+garbage line
