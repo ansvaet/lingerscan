@@ -7,6 +7,7 @@ list(APPEND CMAKE_MODULE_PATH ${catch2_SOURCE_DIR}/extras)
 include(Catch)
 
 add_executable(unit_tests
+    unit/test_aes.cpp
     unit/test_mask.cpp
     unit/test_maps.cpp
     unit/test_needle.cpp
@@ -22,3 +23,14 @@ add_executable(victim targets/victim.cpp)
 # Warnings only, no sanitizers: keep the victim's memory layout predictable
 # (no ASan shadow/redzones/quarantine even in Debug).
 target_link_libraries(victim PRIVATE lingerscan_warnings)
+
+if(OpenSSL_FOUND)
+    add_executable(victim_aes targets/victim_aes.cpp)
+    target_link_libraries(victim_aes PRIVATE lingerscan_warnings OpenSSL::Crypto)
+else()
+    message(WARNING "OpenSSL not found: victim_aes is not built")
+endif()
+
+# Detector throughput, run by hand: build/tests/bench_detectors [MiB]
+add_executable(bench_detectors bench/bench_detectors.cpp)
+target_link_libraries(bench_detectors PRIVATE lingerscan_core)
