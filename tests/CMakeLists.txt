@@ -8,10 +8,12 @@ include(Catch)
 
 add_executable(unit_tests
     unit/test_aes.cpp
+    unit/test_duration.cpp
     unit/test_mask.cpp
     unit/test_maps.cpp
     unit/test_needle.cpp
     unit/test_scanner.cpp
+    unit/test_watch.cpp
     unit/test_process_source.cpp
 )
 target_link_libraries(unit_tests PRIVATE lingerscan_core Catch2::Catch2WithMain)

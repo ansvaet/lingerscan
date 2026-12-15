@@ -42,6 +42,7 @@ find_package(OpenSSL)
 
 # --- Scanner core (Source, Region, detectors, report) ---
 add_library(lingerscan_core STATIC
+    src/core/duration.cpp
     src/core/maps.cpp
     src/core/process_source.cpp
     src/core/scanner.cpp
@@ -50,12 +51,18 @@ add_library(lingerscan_core STATIC
     src/report/mask.cpp
     src/report/table.cpp
     src/report/json.cpp
+    src/report/watch.cpp
 )
 target_include_directories(lingerscan_core PUBLIC src)
 target_link_libraries(lingerscan_core PUBLIC lingerscan_options nlohmann_json::nlohmann_json)
 
 # --- CLI ---
-add_executable(lingerscan src/cli/main.cpp src/cli/scan.cpp)
+add_executable(lingerscan
+    src/cli/main.cpp
+    src/cli/detectors.cpp
+    src/cli/scan.cpp
+    src/cli/watch.cpp
+)
 target_link_libraries(lingerscan PRIVATE lingerscan_core CLI11::CLI11 nlohmann_json::nlohmann_json)
 target_compile_definitions(lingerscan PRIVATE LINGERSCAN_VERSION="${PROJECT_VERSION}")
 
