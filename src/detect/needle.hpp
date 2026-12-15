@@ -2,6 +2,7 @@
 
 #include "detect/detector.hpp"
 
+#include <array>
 #include <cstddef>
 #include <string>
 #include <string_view>
@@ -48,11 +49,17 @@ public:
 
 private:
     NeedleDetector(std::vector<Pattern> patterns, NeedleOptions opts);
-    void detect_one(const Pattern& p, std::span<const std::byte> block, uint64_t base,
-                    std::vector<Hit>& out) const;
+    struct Last {  // last fragment reported for a pattern, in block coordinates
+        std::size_t start = SIZE_MAX, end = 0;
+    };
+    void check_at(const Pattern& p, Last& last, std::span<const std::byte> block, std::size_t i, uint64_t base,
+                  std::vector<Hit>& out) const;
 
     std::vector<Pattern> patterns_;
     NeedleOptions opts_;
+    // Union of all patterns' candidate 2-byte keys: 8 KiB, stays in L1 cache.
+    // One pass over memory; per-pattern tables are consulted only on a hit.
+    std::array<uint64_t, 1024> any_key_{};
 };
 
 // Helpers, exposed for tests.

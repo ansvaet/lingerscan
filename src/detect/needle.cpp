@@ -137,7 +137,12 @@ std::string units_to_ascii(std::span<const std::byte> bytes, std::size_t unit) {
 } // namespace
 
 NeedleDetector::NeedleDetector(std::vector<Pattern> patterns, NeedleOptions opts)
-    : patterns_(std::move(patterns)), opts_(opts) {}
+    : patterns_(std::move(patterns)), opts_(opts) {
+    for (const auto& p : patterns_) {
+        for (uint32_t key = 0; key < 65536; ++key)
+            if (p.head[key] != p.head[key + 1]) any_key_[key >> 6] |= uint64_t{1} << (key & 63);
+    }
+}
 
 NeedleDetector NeedleDetector::from_text(std::string_view text, const std::vector<Encoding>& encodings,
                                          NeedleOptions opts) {
@@ -164,19 +169,33 @@ std::size_t NeedleDetector::max_match_len() const {
 }
 
 void NeedleDetector::detect(std::span<const std::byte> block, uint64_t base, std::vector<Hit>& out) const {
-    for (const auto& p : patterns_) detect_one(p, block, base, out);
+    const std::byte* mem = block.data();
+    const std::size_t n = block.size();
+    if (n < 2) return;
+    std::array<Last, 4> last_small{};
+    std::vector<Last> last_big;
+    Last* last = last_small.data();
+    if (patterns_.size() > last_small.size()) {
+        last_big.resize(patterns_.size());
+        last = last_big.data();
+    }
+
+    for (std::size_t i = 0; i + 1 < n; ++i) {
+        const uint32_t key = static_cast<uint32_t>(mem[i]) | static_cast<uint32_t>(mem[i + 1]) << 8;
+        if (!((any_key_[key >> 6] >> (key & 63)) & 1)) continue;
+        for (std::size_t pi = 0; pi < patterns_.size(); ++pi) check_at(patterns_[pi], last[pi], block, i, base, out);
+    }
 }
 
-void NeedleDetector::detect_one(const Pattern& p, std::span<const std::byte> block, uint64_t base,
-                                std::vector<Hit>& out) const {
+void NeedleDetector::check_at(const Pattern& p, Last& last, std::span<const std::byte> block, std::size_t i,
+                              uint64_t base, std::vector<Hit>& out) const {
     const std::byte* mem = block.data();
     const std::size_t n = block.size();
     const std::byte* pat = p.bytes.data();
     const std::size_t len = p.bytes.size();
-    if (n < p.min_bytes) return;
+    if (i + p.min_bytes > n) return;
 
-    std::size_t last_start = SIZE_MAX, last_end = 0;
-    for (std::size_t i = 0; i + p.min_bytes <= n; ++i) {
+    {
         const uint32_t key = static_cast<uint32_t>(mem[i]) | static_cast<uint32_t>(mem[i + 1]) << 8;
         const uint32_t b = p.head[key], e = p.head[key + 1];
         for (uint32_t idx = b; idx < e; ++idx) {
@@ -191,9 +210,9 @@ void NeedleDetector::detect_one(const Pattern& p, std::span<const std::byte> blo
             while (t < n && kt < len && mem[t] == pat[kt]) { ++t; ++kt; }
             while (kt % p.unit != 0) { --t; --kt; }
 
-            if (s == last_start && t == last_end) continue;  // same fragment seen from another position
-            last_start = s;
-            last_end = t;
+            if (s == last.start && t == last.end) continue;  // same fragment seen from another position
+            last.start = s;
+            last.end = t;
 
             Hit h;
             h.addr = base + s;
