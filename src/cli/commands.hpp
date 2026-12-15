@@ -20,6 +20,13 @@ struct CommonOptions {
     bool no_mask = false;
 };
 
+struct WatchOptions {
+    std::string interval = "2s";
+    std::string timeout = "0";      // 0 = no limit
+    std::string zero_for = "30s";   // stop after copies are gone this long; 0 = never
+};
+
 int run_scan(pid_t pid, const CommonOptions& o);
+int run_watch(pid_t pid, const CommonOptions& o, const WatchOptions& w);
 
 } // namespace lingerscan::cli

@@ -44,7 +44,7 @@ int main(int argc, char** argv) {
     CommonOptions common;
     pid_t pid = 0;
     std::string path;
-    std::string interval = "2s";
+    lingerscan::cli::WatchOptions wopts;
 
     auto* scan = app.add_subcommand("scan", "One-shot snapshot of a live process");
     scan->add_option("pid", pid, "Target PID")->required();
@@ -52,7 +52,12 @@ int main(int argc, char** argv) {
 
     auto* watch = app.add_subcommand("watch", "Periodic scan, writes copies-over-time series");
     watch->add_option("pid", pid, "Target PID")->required();
-    watch->add_option("--interval", interval, "Scan interval, e.g. 2s");
+    watch->add_option("--interval", wopts.interval, "Scan interval, e.g. 2s, 500ms")->capture_default_str();
+    watch->add_option("--timeout", wopts.timeout, "Stop after this long, e.g. 15m (0 = no limit)")
+        ->capture_default_str();
+    watch->add_option("--zero-for", wopts.zero_for,
+                      "Stop once copies were seen and then stayed at 0 this long (0 = never)")
+        ->capture_default_str();
     add_common(watch, common);
 
     auto* core = app.add_subcommand("core", "Scan an ELF core dump");
@@ -66,7 +71,7 @@ int main(int argc, char** argv) {
     CLI11_PARSE(app, argc, argv);
 
     if (*scan) return lingerscan::cli::run_scan(pid, common);
-    if (*watch) return not_implemented("watch");
+    if (*watch) return lingerscan::cli::run_watch(pid, common, wopts);
     if (*core) return not_implemented("core");
     if (*raw) return not_implemented("raw");
     return 0;

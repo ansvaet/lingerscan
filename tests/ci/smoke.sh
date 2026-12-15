@@ -52,6 +52,33 @@ wait "$victim_pid" || true
 victim_pid=
 exec 3>&-
 
+# --- watch: time series with events, auto-stop when copies are gone ----------
+rm -f "$work/in" "$work/events"; mkfifo "$work/in" "$work/events"
+"$victim" < "$work/in" > "$work/out" &
+victim_pid=$!
+exec 3> "$work/in"
+sleep 0.3
+timeout 30 "$lingerscan" watch "$victim_pid" --needle "$marker" --interval 200ms --zero-for 1s \
+    --json "$work/watch.json" < "$work/events" > "$work/watch.txt" &
+watch_pid=$!
+exec 4> "$work/events"
+sleep 0.6
+# label right after the action: the event time is when the label is typed
+printf '%s\n' "$marker" >&3; echo typed >&4
+sleep 0.6
+echo clear >&3; echo clear >&4
+wait "$watch_pid" || { echo "FAIL: watch exited with $?" >&2; cat "$work/watch.txt"; exit 1; }
+exec 4>&-
+echo "--- watch"
+cat "$work/watch.txt"
+grep -q "stopped: no copies for 1s" "$work/watch.txt" || { echo "FAIL: watch did not auto-stop" >&2; exit 1; }
+grep -q '"label": "clear"' "$work/watch.json" || { echo "FAIL: event missing in JSON" >&2; exit 1; }
+grep -q '"copies_at": 3' "$work/watch.json" || { echo "FAIL: 3 copies at 'typed' expected" >&2; exit 1; }
+send quit
+wait "$victim_pid" || true
+victim_pid=
+exec 3>&-
+
 # --- AES: find OpenSSL's key schedule without knowing the key -----------------
 victim_aes="$build/tests/victim_aes"
 if [[ -x $victim_aes ]]; then
