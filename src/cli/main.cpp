@@ -22,7 +22,9 @@ void add_common(CLI::App* cmd, CommonOptions& o) {
     cmd->add_option("--encodings", o.encodings, "Text marker encodings: utf8,utf16,utf32")->capture_default_str();
     cmd->add_option("--partial", o.partial,
                     "Also report fragments of at least N code units (survivors of partial wiping)");
-    cmd->add_option("--detectors", o.detectors, "Comma-separated: needle,formats,aes")->capture_default_str();
+    cmd->add_option("--detectors", o.detectors, "Comma-separated: needle,aes")->capture_default_str();
+    cmd->add_flag("--every-byte", o.every_byte, "aes: try every byte offset (default: 4-byte aligned)");
+    cmd->add_option("--tolerance", o.tolerance, "aes: allowed bit errors in the key schedule (dumps)");
     cmd->add_option("--json", o.json_out, "Write results as JSON to this file");
     cmd->add_flag("--no-mask", o.no_mask, "Print secrets unmasked (own tests only)");
 }

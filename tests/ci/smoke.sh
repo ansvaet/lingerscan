@@ -50,4 +50,42 @@ expect "after clear, --partial 6" "0 complete copies, [1-9][0-9]* fragments" --p
 send quit
 wait "$victim_pid" || true
 victim_pid=
+exec 3>&-
+
+# --- AES: find OpenSSL's key schedule without knowing the key -----------------
+victim_aes="$build/tests/victim_aes"
+if [[ -x $victim_aes ]]; then
+    for cipher in aes-256-gcm aes-128-cbc; do
+        rm -f "$work/in"; mkfifo "$work/in"
+        "$victim_aes" "$cipher" < "$work/in" > "$work/out" &
+        victim_pid=$!
+        exec 3> "$work/in"
+        sleep 0.5
+        key=$(awk '/^key /{print $2}' "$work/out")
+        [[ -n $key ]] || { echo "FAIL: victim_aes did not print a key" >&2; cat "$work/out"; exit 1; }
+
+        out=$("$lingerscan" scan "$victim_pid" --detectors aes --no-mask)
+        echo "--- $cipher: key schedule while the context is alive"
+        echo "${out//$key/<KEY>}"
+        grep -q "key $key " <<<"$out" || { echo "FAIL: $cipher key not found" >&2; exit 1; }
+
+        send free
+        out=$("$lingerscan" scan "$victim_pid" --detectors aes --no-mask)
+        echo "--- $cipher: after EVP_CIPHER_CTX_free"
+        # An observation about OpenSSL, not a property of lingerscan: report, don't fail.
+        if grep -q "key $key " <<<"$out"; then
+            echo "NOTE: $cipher key schedule survived EVP_CIPHER_CTX_free ($(openssl version 2>/dev/null || echo 'openssl ?'))"
+        else
+            echo "key schedule wiped by EVP_CIPHER_CTX_free"
+        fi
+
+        send quit
+        wait "$victim_pid" || true
+        victim_pid=
+        exec 3>&-
+    done
+else
+    echo "victim_aes not built (no OpenSSL): AES smoke test skipped"
+fi
+
 echo "smoke test passed"

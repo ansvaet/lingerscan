@@ -2,6 +2,7 @@
 
 #include "core/process_source.hpp"
 #include "core/scanner.hpp"
+#include "detect/aes.hpp"
 #include "detect/needle.hpp"
 #include "report/mask.hpp"
 #include "report/report.hpp"
@@ -46,9 +47,22 @@ struct Built {
 
 Built build_detectors(const CommonOptions& o) {
     Built b;
+    bool want_needle = false;
     for (const auto& name : split_csv(o.detectors)) {
-        if (name != "needle")
-            throw std::invalid_argument("detector '" + name + "' is not implemented yet (available: needle)");
+        if (name == "needle") {
+            want_needle = true;
+        } else if (name == "aes") {
+            b.detectors.push_back(std::make_unique<AesDetector>(
+                AesOptions{.every_byte = o.every_byte, .tolerance = o.tolerance, .mask = !o.no_mask}));
+        } else {
+            throw std::invalid_argument("unknown detector '" + name + "' (available: needle, aes)");
+        }
+    }
+    if (b.detectors.empty() && !want_needle) throw std::invalid_argument("no detectors selected");
+    if (!want_needle) {
+        if (!o.needle.empty() || !o.needle_hex.empty() || !o.needle_file.empty())
+            throw std::invalid_argument("--needle given but 'needle' is not in --detectors");
+        return b;
     }
 
     const int given = !o.needle.empty() + !o.needle_hex.empty() + !o.needle_file.empty();
