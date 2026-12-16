@@ -43,6 +43,30 @@ expect "after input" "3 complete copies, 0 fragments" --partial 6
 "$lingerscan" scan "$victim_pid" --needle "$marker" --json "$work/scan.json" > /dev/null
 grep -q '"complete": 3' "$work/scan.json" || { echo "FAIL: JSON summary" >&2; cat "$work/scan.json"; exit 1; }
 
+# The same process as a core dump: same copies at the same addresses, same region names.
+if command -v gcore > /dev/null; then
+    gcore -o "$work/victim" "$victim_pid" > "$work/gcore.txt" 2>&1 || { cat "$work/gcore.txt" >&2; exit 1; }
+    hits() { grep -E '^  \[' | sort; }
+    "$lingerscan" scan "$victim_pid" --needle "$marker" | hits > "$work/live.txt"
+    "$lingerscan" core "$work/victim.$victim_pid" --needle "$marker" | hits > "$work/core.txt"
+    echo "--- gcore + core"
+    cat "$work/core.txt"
+    [[ $(wc -l < "$work/core.txt") == 3 ]] || { echo "FAIL: 3 copies expected in the core" >&2; exit 1; }
+    # No diff(1) in minimal containers: compare in bash.
+    [[ $(< "$work/live.txt") == "$(< "$work/core.txt")" ]] || {
+        echo "FAIL: core and live scan differ; live:" >&2; cat "$work/live.txt" >&2; exit 1; }
+else
+    echo "gcore not found: core smoke test skipped"
+fi
+
+# A raw image: one marker in the middle, the address is the offset.
+truncate -s 5M "$work/disk.img"
+printf '%s' "$marker" | dd of="$work/disk.img" bs=1 seek=3000000 conv=notrunc status=none
+"$lingerscan" raw "$work/disk.img" --needle "$marker" > "$work/raw.txt"
+echo "--- raw"
+cat "$work/raw.txt"
+grep -q "0x0000002dc6c0" "$work/raw.txt" || { echo "FAIL: marker not found at offset 3000000" >&2; exit 1; }
+
 send clear
 expect "after clear, full matches only" "0 complete copies, 0 fragments"
 expect "after clear, --partial 6" "0 complete copies, [1-9][0-9]* fragments" --partial 6

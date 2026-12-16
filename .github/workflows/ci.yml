@@ -31,7 +31,7 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ninja-build g++-14 libssl-dev
+          sudo apt-get install -y --no-install-recommends ninja-build g++-14 libssl-dev gdb
 
       # ASan in GCC 14 crashes with the high-entropy ASLR of Ubuntu 24.04 runner kernels.
       - name: Lower ASLR entropy for ASan
@@ -62,7 +62,7 @@ jobs:
     container: fedora:latest
     steps:
       - name: Install dependencies
-        run: dnf install -y gcc-c++ cmake ninja-build openssl-devel git
+        run: dnf install -y gcc-c++ cmake ninja-build openssl-devel git gdb
 
       - uses: actions/checkout@v4
 
