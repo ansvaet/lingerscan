@@ -8,6 +8,7 @@ include(Catch)
 
 add_executable(unit_tests
     unit/test_aes.cpp
+    unit/test_core_source.cpp
     unit/test_duration.cpp
     unit/test_mask.cpp
     unit/test_maps.cpp

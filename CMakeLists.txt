@@ -42,7 +42,9 @@ find_package(OpenSSL)
 
 # --- Scanner core (Source, Region, detectors, report) ---
 add_library(lingerscan_core STATIC
+    src/core/core_source.cpp
     src/core/duration.cpp
+    src/core/file_reader.cpp
     src/core/maps.cpp
     src/core/process_source.cpp
     src/core/scanner.cpp
