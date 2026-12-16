@@ -27,6 +27,8 @@ struct WatchOptions {
 };
 
 int run_scan(pid_t pid, const CommonOptions& o);
+int run_core(const std::string& path, const CommonOptions& o);
+int run_raw(const std::string& path, const CommonOptions& o);
 int run_watch(pid_t pid, const CommonOptions& o, const WatchOptions& w);
 
 } // namespace lingerscan::cli

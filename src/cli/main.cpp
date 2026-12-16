@@ -4,7 +4,6 @@
 
 #include <sys/types.h>
 
-#include <iostream>
 #include <string>
 
 #ifndef LINGERSCAN_VERSION
@@ -27,11 +26,6 @@ void add_common(CLI::App* cmd, CommonOptions& o) {
     cmd->add_option("--tolerance", o.tolerance, "aes: allowed bit errors in the key schedule (dumps)");
     cmd->add_option("--json", o.json_out, "Write results as JSON to this file");
     cmd->add_flag("--no-mask", o.no_mask, "Print secrets unmasked (own tests only)");
-}
-
-int not_implemented(const char* what) {
-    std::cerr << "lingerscan: '" << what << "' is not implemented yet\n";
-    return 2;
 }
 
 } // namespace
@@ -72,7 +66,7 @@ int main(int argc, char** argv) {
 
     if (*scan) return lingerscan::cli::run_scan(pid, common);
     if (*watch) return lingerscan::cli::run_watch(pid, common, wopts);
-    if (*core) return not_implemented("core");
-    if (*raw) return not_implemented("raw");
+    if (*core) return lingerscan::cli::run_core(path, common);
+    if (*raw) return lingerscan::cli::run_raw(path, common);
     return 0;
 }
