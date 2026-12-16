@@ -47,6 +47,7 @@ add_library(lingerscan_core STATIC
     src/core/file_reader.cpp
     src/core/maps.cpp
     src/core/process_source.cpp
+    src/core/raw_source.cpp
     src/core/scanner.cpp
     src/detect/aes.cpp
     src/detect/needle.cpp

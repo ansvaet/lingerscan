@@ -67,8 +67,9 @@ int kind_order(RegionKind k) {
     case RegionKind::Secret: return 3;
     case RegionKind::File: return 4;
     case RegionKind::Special: return 5;
+    case RegionKind::Raw: return 6;
     }
-    return 6;
+    return 7;
 }
 
 } // namespace

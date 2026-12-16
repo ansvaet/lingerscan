@@ -14,6 +14,7 @@ std::string_view to_string(RegionKind kind) {
     case RegionKind::File: return "file";
     case RegionKind::Secret: return "secretmem";
     case RegionKind::Special: return "special";
+    case RegionKind::Raw: return "raw";
     }
     return "?";
 }
@@ -25,6 +26,7 @@ std::string Region::label() const {
     case RegionKind::Secret: return "[secretmem]";
     case RegionKind::Anon: return path.empty() ? "[anon]" : path;
     case RegionKind::Special: return path;
+    case RegionKind::Raw: return "[raw]";
     case RegionKind::File: {
         std::string_view p = path;
         if (p.ends_with(" (deleted)")) p.remove_suffix(10);
@@ -101,6 +103,7 @@ std::vector<Region> parse_maps(std::istream& in) {
 bool is_scannable(const Region& r) {
     if (!r.readable() || !r.writable()) return false;
     if (r.kind == RegionKind::Special) return false;
+    if (r.kind == RegionKind::Raw) return r.size() > 0;  // /dev/vdb is the point here
     if (r.path.starts_with("/dev/") && !r.path.starts_with("/dev/zero")) return false;
     return r.size() > 0;
 }

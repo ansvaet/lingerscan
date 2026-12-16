@@ -17,6 +17,7 @@ enum class RegionKind {
     File,     // file-backed (.data/.bss of libraries, mapped files, memfd)
     Secret,   // memfd_secret ("/secretmem (deleted)")
     Special,  // [vvar], [vdso], [vsyscall], [uprobes] ...
+    Raw,      // a swap partition or disk image: no process, only offsets
 };
 
 std::string_view to_string(RegionKind kind);

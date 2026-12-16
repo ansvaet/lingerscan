@@ -13,6 +13,7 @@ add_executable(unit_tests
     unit/test_mask.cpp
     unit/test_maps.cpp
     unit/test_needle.cpp
+    unit/test_raw_source.cpp
     unit/test_scanner.cpp
     unit/test_watch.cpp
     unit/test_process_source.cpp
