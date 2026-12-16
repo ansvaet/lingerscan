@@ -36,8 +36,14 @@ void print_table(std::ostream& out, const Target& t, const ScanResult& r) {
     }
 
     out << "scanned " << human_bytes(r.bytes_scanned) << " in " << r.regions.size() << " regions";
-    if (r.bytes_unreadable)
-        out << "; unreadable " << human_bytes(r.bytes_unreadable) << " in " << r.unreadable.size() << " ranges";
+    if (r.bytes_unreadable) {
+        out << "; unreadable " << human_bytes(r.bytes_unreadable) << ":";
+        const char* sep = " ";
+        for (const auto& [label, bytes] : r.unreadable_by_region()) {
+            out << sep << label << " " << human_bytes(bytes);
+            sep = ", ";
+        }
+    }
     if (!r.skipped.empty()) {
         uint64_t total = 0;
         for (const auto& s : r.skipped) total += s.size();

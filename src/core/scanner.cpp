@@ -12,6 +12,18 @@ std::size_t ScanResult::complete_count() const {
     return static_cast<std::size_t>(std::count_if(hits.begin(), hits.end(), [](const Hit& h) { return h.complete; }));
 }
 
+std::map<std::string, uint64_t> ScanResult::unreadable_by_region() const {
+    std::map<std::string, uint64_t> out;
+    for (const auto& r : regions) {
+        // Both lists are in scan order, but a merged range may span several regions.
+        for (const auto& [s, e] : unreadable) {
+            const uint64_t lo = std::max(s, r.start), hi = std::min(e, r.end);
+            if (lo < hi) out[r.label()] += hi - lo;
+        }
+    }
+    return out;
+}
+
 std::size_t ScanResult::fragment_count() const { return hits.size() - complete_count(); }
 
 namespace {

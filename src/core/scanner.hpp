@@ -5,7 +5,9 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <map>
 #include <span>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -28,6 +30,8 @@ struct ScanResult {
     std::vector<std::pair<uint64_t, uint64_t>> unreadable;  // [start, end) ranges
     std::vector<Region> skipped;   // scannable but larger than max_region_size
 
+    // Unreadable bytes per region label: tells "[secretmem] is protected" from a random hole.
+    std::map<std::string, uint64_t> unreadable_by_region() const;
     std::size_t complete_count() const;
     std::size_t fragment_count() const;
 };

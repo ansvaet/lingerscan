@@ -27,6 +27,8 @@ nlohmann::json to_json(const Target& t, const ReportMeta& meta, const ScanResult
     for (const auto& [s, e] : r.unreadable) unreadable.push_back({{"start", hex_addr(s)}, {"end", hex_addr(e)}});
     j["unreadable"] = std::move(unreadable);
 
+    j["unreadable_by_region"] = r.unreadable_by_region();
+
     json skipped = json::array();
     for (const auto& s : r.skipped)
         skipped.push_back({{"start", hex_addr(s.start)}, {"end", hex_addr(s.end)}, {"region", s.label()}});
