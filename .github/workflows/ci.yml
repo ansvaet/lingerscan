@@ -59,7 +59,8 @@ jobs:
   fedora:
     name: Fedora / Release
     runs-on: ubuntu-24.04
-    container: fedora:latest
+    # Not Docker Hub: its anonymous pull limit fails jobs on shared runner IPs.
+    container: registry.fedoraproject.org/fedora:latest
     steps:
       - name: Install dependencies
         run: dnf install -y gcc-c++ cmake ninja-build openssl-devel git gdb
